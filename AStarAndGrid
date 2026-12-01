@@ -1,0 +1,186 @@
+import heapq
+import numpy as np
+from matplotlib.colors import ListedColormap
+import matplotlib.pyplot as plt
+
+gx, gy = 10, 16
+grid = np.zeros([gx, gy])
+grid[2, 3], grid[7, 3], grid[2, 8], grid[7, 7], grid[2, 12], grid[7, 12], grid[8, 12] = 1, 1, 1, 1, 1, 1, 1 #obstacles
+robocoords = [[[6,9],[5,15]],[[2, 9],[8,1]],[[8,13],[4,12]],[[9,0],[2,14]]]
+paths = []
+
+class Node:
+    def __init__(self):
+        
+        self.parentI = 0
+        self.parentJ = 0
+        self.f = float('inf')
+        self.g = float('inf')
+        self.h = 0
+
+def isValid(x, y): #checks if a move can be made within the 16 x 10 grid
+    return (x >= 0) and (x < gx) and (y >= 0) and (y < gy)
+
+def isNotObstacle(grid, x, y): #checks if a block is an obstacle
+    return grid[x][y] == 0
+
+def isGoal(x, y, goal): #cheks if a block is the goal
+    return goal[0] == x and goal[1] == y
+
+def calculateH(x, y, goal): #calcualtes heuristic score
+    return abs(goal[0] - x) + abs(goal[1] - y)
+
+def tracePath(nodeInfo, goal): #stores the path taken for later use
+    path = []
+    x = goal[0]
+    y = goal[1]
+    
+    while not (nodeInfo[x][y].parentI == x and nodeInfo[x][y].parentJ == y):
+        path.append((x, y))
+        tempX = nodeInfo[x][y].parentI
+        tempY = nodeInfo[x][y].parentJ
+        x = tempX
+        y = tempY
+        
+    path.append((x, y)) #add the node to the path
+    path.reverse() #path created in reverse order so must reverse to make logical
+        
+    for i in path: #dislays path at bottom for clarity
+        print(i)
+        
+    return path
+
+def AStar(grid, start, goal):
+    
+    #these checks are unneccesary for the way im doing it
+    #but they were in the example I was using as inporation and I thought they were cool
+    
+    #check if we have not reached and obstacle already
+    if not isNotObstacle(grid, start[0], start[1]) or not isNotObstacle(grid, goal[0], goal[1]):
+        print('Source and destination are not on a goal')
+        return
+    
+    #check if start point not goal already
+    if isGoal(start[0], start[1], goal):
+        print('the start point is the goal.')
+    #lists to store
+    closedList = [[False for _ in range(gy)] for _ in range(gx)]
+    NodeInfo = [[Node() for _ in range(gy)] for _ in range(gx)]
+    
+    #starting Node details
+    x = start[0]
+    y = start[1]
+    NodeInfo[x][y].f = 0
+    NodeInfo[x][y].g = 0
+    NodeInfo[x][y].h = 0
+    NodeInfo[x][y].parentI = x
+    NodeInfo[x][y].parentJ = y
+    
+    openList = []
+    heapq.heappush(openList, (0.0, x, y)) #cells to be visited starts with start cell
+    found = False #desitnation tracking
+    
+    while len(openList) > 0:
+        p = heapq.heappop(openList) #pops lowest f score because stored as [f_score, x, y]
+        x = p[1] #getting x and y coords
+        y = p[2]
+        closedList[x][y] = True #skip if encoutered again
+        
+        directions = [(0, 1),(0, -1),(1, 0),(-1, 0)]
+        
+        for d in directions:
+            newX = x + d[0]
+            newY = y + d[1]
+            
+            if isValid(newX, newY) and isNotObstacle(grid, newX, newY) and not closedList[newX][newY]: #checks if move valid
+                if isGoal(newX, newY, goal):
+                    NodeInfo[newX][newY].parentI = x
+                    NodeInfo[newX][newY].parentJ = y
+                    print('Path found')
+                    #path from source to destination
+                    path = tracePath(NodeInfo, goal)
+                    found = True
+                    return path
+                else:
+                    #new values
+                    newG = NodeInfo[x][y].g + 1
+                    newH = calculateH(newX, newY, goal)
+                    newF = newG + newH
+                    #if not already in list or f value smaller
+                    if NodeInfo[newX][newY].f == float('inf') or NodeInfo[newX][newY].f > newF:
+                        #add to open list
+                        heapq.heappush(openList, (newF, newX, newY))
+                        #updating details of node
+                        NodeInfo[newX][newY].f = newF
+                        NodeInfo[newX][newY].h = newH
+                        NodeInfo[newX][newY].g = newG
+                        NodeInfo[newX][newY].parentI = x
+                        NodeInfo[newX][newY].parentJ = y
+                        
+    if not found:
+        print('Failed to find a valid route')
+        return 0 
+
+def convertToRobotarium(paths): #create waypoints for robotarium
+    robotariumCoords = []
+    
+    for path in paths:
+        currentPath = []
+        if path != 0:
+            for (px, py) in path:
+                newPx = px*0.2
+                newPy = py*0.2
+                currentPath.append([newPx, newPy])
+        robotariumCoords.append(currentPath)
+                
+    return robotariumCoords
+
+for r in robocoords:
+    start = [r[0][0], r[0][1]]
+    goal = [r[1][0], r[1][1]]
+    paths.append(AStar(grid, start, goal))
+    
+robotariumPaths = convertToRobotarium(paths)
+print(robotariumPaths)
+    
+for i, path in enumerate(paths): #maps a different colour to each path
+    if path != 0:
+        for (px, py) in path:
+            if grid[px, py] == 0:
+                grid[px, py] = 4 + i
+    
+grid[6, 9], grid[2, 9], grid[8, 13], grid[9, 0] = 2, 2, 2, 2 #starting coordinates
+grid[5, 15], grid[8, 1], grid[4, 12], grid[4, 12], grid[2, 14] = 3, 3, 3, 3, 3 #ending coordinates
+colours = ListedColormap(['white','black','blue','red', 'green', 'yellow', 'orange', 'cyan'])
+
+#creates our grid, lower orgin to make more intuitive like cartesian system
+fig, ax = plt.subplots()
+plt.imshow(grid, cmap=colours, interpolation='nearest', origin = 'lower', vmin = 0, vmax = 7) #
+plt.title("The robots world")
+plt.xlabel('Row coordinates')
+plt.ylabel('Column coordinates')
+plt.gca().set_xticks(np.arange(-.5, 16, 1), minor=True)
+plt.gca().set_yticks(np.arange(-.5, 10, 1), minor=True)
+plt.grid(which='minor', color='black', linestyle='-', linewidth=1) 
+ax.set_xticks([])
+ax.set_yticks([])
+ax.tick_params(which='minor', size=0)
+
+#robotarium
+def controlInputs(pose, waypoints, dist, angle): #this function does not impact the rest of the program as I run out of time
+                                                 #It does however, showcase my knowledge of robotarium and how I would move forward to
+                                                 #Calculate the required parameters in order to implement PID control
+    x, y, theta = pose
+    
+    distanceError = np.sqrt((waypoints[0] - x)**2 + (waypoint[1] - y)**2)
+    TTheta = np.arctan2(waypoints[1] - y, waypoints[0] - x)
+    angleError = (TTheta - theta + np.pi) % (2 * np.pi) - np.pi
+    v = proportionalVelocity * distanceError
+    angluarV = angularVelocity * angleError + angularDerivative * (angleError - anglue)
+
+plt.show()
+
+    
+        
+        
+    
