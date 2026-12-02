@@ -53,7 +53,7 @@ def tracePath(nodeInfo, goal): #stores the path taken for later use
 def AStar(grid, start, goal):
     
     #these checks are unneccesary for the way im doing it
-    #but they were in the example I was using as inporation and I thought they were cool
+    #but they were in the example I was using as inspiration and I thought they were cool
     
     #check if we have not reached and obstacle already
     if not isNotObstacle(grid, start[0], start[1]) or not isNotObstacle(grid, goal[0], goal[1]):
@@ -167,9 +167,7 @@ ax.set_yticks([])
 ax.tick_params(which='minor', size=0)
 
 #robotarium
-def controlInputs(pose, waypoints, dist, angle): #this function does not impact the rest of the program as I run out of time
-                                                 #It does however, showcase my knowledge of robotarium and how I would move forward to
-                                                 #Calculate the required parameters in order to implement PID control
+def controlInputs(pose, waypoints, dist, angle): #this function still requires completion. I am actively working to get my github listings on-par after recently finishing my degree. 
     x, y, theta = pose
     
     distanceError = np.sqrt((waypoints[0] - x)**2 + (waypoint[1] - y)**2)
